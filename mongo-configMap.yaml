@@ -1,0 +1,7 @@
+#node variable storage in simple words
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mongo-configmap #name of object
+data:
+  database-url: mongodb-service #our variable

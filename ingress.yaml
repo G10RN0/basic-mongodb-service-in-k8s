@@ -1,0 +1,17 @@
+#this object enables us to open external service
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mongoexpress-ingress # name of ingress
+spec:
+  rules:
+  - host: mongo.express.local # our host name to reach our service
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: mongo-express-service # 3 name of our service we want forward beyond cluster
+            port:
+              number: 8081 # port number of the service

@@ -1,0 +1,9 @@
+#it choses the best presistant storage for StatefulSet or presistant storege claim
+#also it's configured on local storege
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-storage #name of the object
+provisioner: kubernetes.io/no-provisioner # local don't support provisioning
+volumeBindingMode: WaitForFirstConsumer #it waits for the first node to send request to it
+

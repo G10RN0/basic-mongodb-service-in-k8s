@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-express #name of the object
+  labels:
+    app: mongo-express # our label
+spec: # for deployment
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongo-express # label 
+  template: #blueprint for pods
+    metadata:
+      labels:
+        app: mongo-express # label
+    spec: # for pods
+      containers:
+      - name: mongo-express # name of our conatienr
+        image: mongo-express # name of our image to download
+        ports:
+        - containerPort: 8081 # container port
+        env: # env variabels
+        - name: ME_CONFIG_MONGODB_SERVER
+          valueFrom:
+            configMapKeyRef: #we will take something form configmap
+              name: mongo-configmap # name of the config map
+              key: database-url #url of our mongodb
+        - name: ME_CONFIG_MONGODB_ADMINUSERNAME
+          valueFrom: 
+            secretKeyRef:
+              name: mongodb-secret
+              key: mongo-root-username
+        - name: ME_CONFIG_MONGODB_ADMINPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-secret
+              key: mongo-root-password
+        - name: ME_CONFIG_BASICAUTH_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-secret
+              key: mongo-root-username
+        - name: ME_CONFIG_BASICAUTH_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-secret
+              key: mongo-root-password
+        livenessProbe: #checking if container is alive every 20 sec
+          tcpSocket:
+            port: 8081
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        resources: # it limits our deplomnet
+          requests:
+            memory: "64Mi" #min memory
+            cpu: "250m" # min cpu
+          limits:
+            memory: "128Mi" #max memory
+            cpu: "500m" #max cpu
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-express-service # name of the object
+spec:
+  selector:
+    app: mongo-express #label
+  ports:
+  - protocol: TCP
+    port: 8081 # port of service
+    targetPort: 8081 # port of our contener

@@ -1,0 +1,24 @@
+#it show a kluster where the storage is on the system and how much it can use it
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-database #name of the object
+  labels:
+    app: mongodb #it can match to our mangodb
+spec:
+  capacity:
+    storage: 1Gi # how much storage we can take
+  accessModes:
+    - ReadWriteOnce #we can read and write to it
+  persistentVolumeReclaimPolicy: Retain # Retain = keeps data after PVC is deleted
+  storageClassName: local-storage # name of our storage class
+  local:
+    path: "/data/mongodb" # path to our folder on the our baremetal machine
+  nodeAffinity: # this configuration tells pv for which node it works for
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - minikube # The name of the specific node

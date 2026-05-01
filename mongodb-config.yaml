@@ -1,0 +1,63 @@
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb-statefulset #name of the object
+spec:
+  selector:
+    matchLabels:
+      app: mongodb #our label that will work like glue that will enable seprate object to comunicate woth each other like deployment/statefulset <-> pod <-> container
+  serviceName: mongodb-service #name of our service
+  replicas: 1 #how many replicas of this pod
+  template:
+    metadata:
+      labels:
+        app: mongodb # labele
+    spec:
+      containers:
+      - name: mongodb # container name
+        image: mongo # our image
+        ports:
+        - containerPort: 27017 # port that will our container comunicate
+        env: #env variables
+        - name: MONGO_INITDB_ROOT_USERNAME #name of the variable
+          valueFrom: #we are taking value from
+            secretKeyRef: # from the secret
+              name: mongodb-secret #name of the secret object
+              key: mongo-root-username # name of the key from which we will take value
+        - name: MONGO_INITDB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-secret
+              key: mongo-root-password
+        volumeMounts: #enable us to create bridge beteween our pv and storage on container
+        - name: claim-local-storege #name of the pv claim
+          mountPath: /data/db #path were the bride will work on so it looks like this /data/mongodb <-> /data/db
+        livenessProbe: #it checks if pod is alive if not restart it
+          tcpSocket:
+            port: 27017 # our container port
+          initialDelaySeconds: 15 # after creation of this object it will wait for 15
+          periodSeconds: 20 #it will scan every 20sec to si if pod is alive
+  volumeClaimTemplates: #it creates request for storage
+  - metadata:
+      name: claim-local-storege # name of the claim
+    spec:
+      accessModes: [ "ReadWriteOnce" ] # what access mode we need
+      storageClassName: local-storage # storage class name
+      resources:
+        requests:
+          storage: 1Gi # how much storage we need
+---
+
+#service
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-service #name fo the object
+spec:
+  selector:
+      app: mongodb #label of our statefulset
+  ports:
+  - protocol: TCP # proctol
+    port: 27017 # port of our service
+    targetPort: 27017 # port of our container
